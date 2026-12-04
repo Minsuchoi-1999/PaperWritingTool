@@ -2,8 +2,6 @@
 
 Prism 대신 쓰는 연구실 표준 환경입니다. 각자 자기 PC에서, 각자 Claude 계정으로 씁니다.
 
-> **포스터 만들기**: 논문을 연구실 A0 포스터(pptx)로 바꾸는 도구는 [`paper-to-poster/`](paper-to-poster/README.md)에 있습니다. Claude Code에서 그 폴더를 열고 `/paper-to-poster`.
-
 | Prism에서 하던 것 | 여기서는 |
 |---|---|
 | LaTeX 편집 + PDF 미리보기 | VS Code + LaTeX Workshop (저장하면 자동 컴파일, 옆 탭에 PDF) |
@@ -13,6 +11,7 @@ Prism 대신 쓰는 연구실 표준 환경입니다. 각자 자기 PC에서, �
 | 인용 찾기, bib 정리 | `/cite` (실제 존재를 검색으로 확인한 논문만 넣음) |
 | 리뷰어 대응 | `/rebuttal` |
 | 공동 작업 | GitHub 저장소 (+ 실시간 동시 편집이 필요하면 VS Code Live Share) |
+| 학회 포스터 | `/paper-to-poster` (논문 → 연구실 A0 포스터 pptx, [8번](#8-포스터-만들기)) |
 
 ## 처음 받는 법
 
@@ -122,19 +121,59 @@ Claude는 폴더의 `CLAUDE.md` 규칙을 따릅니다. 주장·수치를 바꾸
 3. 같은 섹션을 동시에 고치면 충돌이 날 수 있으니 섹션별로 담당을 나누는 게 편합니다. 충돌이 나면 "충돌 해결해줘"라고 하면 됩니다.
 4. 미팅 중 실시간으로 같이 고치려면 VS Code의 **Live Share** 확장을 씁니다.
 
+## 8. 포스터 만들기
+
+논문(PDF/DOCX)을 넣으면 연구실 양식 A0 포스터(pptx) 초안을 만듭니다. Claude가 논문을 읽고 포스터에 맞게 요약하고, 도구가 연구실 양식으로 배치합니다. 마지막 손질은 PowerPoint에서 합니다.
+
+**처음 한 번만 준비**
+
+1. Python 설치 (이미 있으면 건너뜀)
+
+   ```powershell
+   winget install Python.Python.3.12
+   ```
+
+2. 필요한 패키지 설치 (`paper-to-poster` 폴더에서)
+
+   ```powershell
+   cd paper-to-poster
+   python -m pip install -r requirements.txt
+   ```
+
+3. 글꼴 설치: `paper-to-poster/fonts/`의 **네 파일**(NanumGothic Regular·Bold, Pretendard Regular·Bold)을 각각 더블클릭하고 "설치". 설치하지 않으면 PowerPoint에서 줄바꿈이 달라집니다.
+
+**쓰는 법**
+
+1. VS Code에서 **`paper-to-poster` 폴더를 엽니다** (File → Open Folder). 저장소 최상위를 열면 `/paper-to-poster`가 보이지 않습니다.
+2. Claude 패널에서:
+   - "/paper-to-poster 이 논문으로 국문 포스터 만들어줘: C:\경로\내논문.pdf"
+   - "/paper-to-poster 영문 포스터로, 발표자는 홍길동" (해외 학회용: 한글 0자, 본문 Pretendard)
+3. Claude가 논문 읽기 → 포스터 내용 작성 → 검사 → pptx 생성 → 분량 맞추기 → 미리보기 확인을 알아서 반복합니다. 결과는 `paper-to-poster/output/`에 pptx와 미리보기 PNG로 나옵니다.
+4. 마음에 안 드는 부분은 말로 고칩니다: "3.2 결과 해석을 더 넣어줘", "제목 좀 줄여줘", "요약식 말고 줄글로".
+
+**주의**: 포스터 숫자는 꼭 원문과 대조하세요. Claude는 원문에 없는 내용을 넣지 않도록 되어 있고, 각 문단을 원문 어디서 가져왔는지와 무엇을 뺐는지는 `examples/<이름>.poster.json`의 `source_trace`에 남습니다. 자세한 구조는 [`paper-to-poster/README.md`](paper-to-poster/README.md).
+
 ## 폴더 구성
 
 ```
 PaperWritingTool/
 ├── README.md            이 문서
 ├── check-setup.ps1      설치 점검 스크립트 (Windows)
-└── template/            새 논문마다 복사해서 쓰는 틀
-    ├── main.tex
-    ├── sections/        섹션별 본문
-    ├── figures/
-    ├── refs.bib
-    ├── latexmkrc        컴파일 설정
-    ├── CLAUDE.md        Claude가 따르는 연구실 규칙
-    ├── .claude/         Claude 권한 설정, 스킬(/polish, /fix-build, /cite, /rebuttal)
-    └── .vscode/         VS Code 설정, 추천 확장
+├── template/            새 논문마다 복사해서 쓰는 틀
+│   ├── main.tex
+│   ├── sections/        섹션별 본문
+│   ├── figures/
+│   ├── refs.bib
+│   ├── latexmkrc        컴파일 설정
+│   ├── CLAUDE.md        Claude가 따르는 연구실 규칙
+│   ├── .claude/         Claude 권한 설정, 스킬(/polish, /fix-build, /cite, /rebuttal)
+│   └── .vscode/         VS Code 설정, 추천 확장
+└── paper-to-poster/     논문 → 연구실 A0 포스터(pptx) 도구 (8번)
+    ├── .claude/         스킬(/paper-to-poster)
+    ├── prompts/         포스터 변환 규칙
+    ├── tools/           검사·생성·미리보기 스크립트
+    ├── fonts/           나눔고딕·Pretendard (OFL)
+    ├── templates/       연구실 포스터 양식
+    ├── examples/        예시 (ICCT 2026)
+    └── output/          생성 결과 (git 제외)
 ```
