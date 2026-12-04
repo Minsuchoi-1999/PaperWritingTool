@@ -12,6 +12,17 @@ Prism 대신 쓰는 연구실 표준 환경입니다. 각자 자기 PC에서, �
 | 리뷰어 대응 | `/rebuttal` |
 | 공동 작업 | GitHub 저장소 (+ 실시간 동시 편집이 필요하면 VS Code Live Share) |
 
+## 처음 받는 법
+
+이 저장소(비공개)에 초대를 받았다면, 아래 1번에서 Git을 설치한 뒤 원하는 위치(예: 문서 폴더)에서:
+
+```powershell
+git clone https://github.com/Minsuchoi-1999/PaperWritingTool.git
+```
+
+Git이 아직 없으면 GitHub 페이지의 **Code → Download ZIP**으로 받아도 됩니다.
+키트가 업데이트되면 받은 폴더에서 `git pull`로 최신본을 받습니다.
+
 ---
 
 ## 1. 기본 프로그램 설치 (Windows)
@@ -80,7 +91,7 @@ powershell -ExecutionPolicy Bypass -File .\check-setup.ps1
 
 ## 5. 새 논문 시작
 
-1. `template` 폴더를 통째로 복사해 이름을 바꿉니다(예: `2026-icct-paper`).
+1. `template` 폴더를 통째로 **이 키트 폴더 바깥**(예: `문서\papers\`)에 복사하고 이름을 바꿉니다(예: `2026-icct-paper`). 키트 폴더 안에서 논문을 쓰면 `git pull` 할 때 섞이니, 키트 폴더는 원본으로만 둡니다.
 2. VS Code에서 **파일 → 폴더 열기**로 그 폴더를 엽니다. 확장 설치를 권하는 알림이 뜨면 설치합니다.
 3. `main.tex`를 열고 저장(Ctrl+S)하면 컴파일되고, 오른쪽 위 PDF 아이콘으로 미리보기가 열립니다.
 4. 학회 템플릿(.cls/.sty)을 쓰려면 그 파일들을 이 폴더에 넣고 `main.tex`의 `\documentclass`를 바꿉니다. 바꾸는 작업도 Claude에게 시키면 됩니다: "이 폴더에 넣은 IEEE 템플릿으로 main.tex 바꿔줘".
@@ -112,7 +123,7 @@ Claude는 폴더의 `CLAUDE.md` 규칙을 따릅니다. 주장·수치를 바꾸
 ## 폴더 구성
 
 ```
-lab-latex-kit/
+PaperWritingTool/
 ├── README.md            이 문서
 ├── check-setup.ps1      설치 점검 스크립트 (Windows)
 └── template/            새 논문마다 복사해서 쓰는 틀
