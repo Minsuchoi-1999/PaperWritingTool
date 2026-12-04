@@ -1,0 +1,489 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "poster.schema.json",
+  "title": "Lab Poster JSON v0.1",
+  "description": "논문을 연구실 A0 포스터 양식으로 옮기기 위한 중간 표현. 위계는 대제(section) / 중제(subsection) 2단계만 허용하고, 그 아래는 paragraph.lead(굵은 머리말)로 표현한다.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "language",
+    "meta",
+    "abstract",
+    "sections",
+    "conclusion",
+    "references"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "language": {
+      "enum": [
+        "ko",
+        "en"
+      ],
+      "description": "포스터 본문 언어. 제목은 meta.title에 두 언어 모두 둔다."
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "title",
+        "authors",
+        "affiliations"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "object",
+          "required": [
+            "en"
+          ],
+          "properties": {
+            "ko": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "en": {
+              "type": "string",
+              "maxLength": 140
+            }
+          },
+          "description": "ko 포스터는 ko·en 둘 다 필요(영문은 윗줄에 작게). en 포스터(해외 학회)는 en만 쓰고 ko는 생략."
+        },
+        "authors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "affiliation": {
+                "type": "integer",
+                "minimum": 0,
+                "default": 0,
+                "description": "affiliations 배열의 인덱스"
+              },
+              "presenter": {
+                "type": "boolean",
+                "default": false
+              },
+              "co_first": {
+                "type": "boolean",
+                "default": false,
+                "description": "공동 제1저자 → * 표기"
+              },
+              "corresponding": {
+                "type": "boolean",
+                "default": false,
+                "description": "교신저자 → ** 표기"
+              }
+            }
+          }
+        },
+        "affiliations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "abstract": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "초록 카드 본문. 예산: ko 300자 / en 450자 내외"
+        }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "description": "대제. 결론(04)은 conclusion에 따로 둔다. 순서 = 01, 02, 03",
+      "items": {
+        "$ref": "#/$defs/section"
+      }
+    },
+    "conclusion": {
+      "type": "object",
+      "required": [
+        "summary",
+        "findings",
+        "future_work"
+      ],
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/bilingual_heading"
+        },
+        "summary": {
+          "type": "string",
+          "description": "결론 요약 문단. 예산: ko 150자"
+        },
+        "findings": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": [
+              "keyword",
+              "text"
+            ],
+            "properties": {
+              "keyword": {
+                "type": "string",
+                "maxLength": 12,
+                "description": "FINDING 0n · 뒤에 붙는 키워드"
+              },
+              "text": {
+                "type": "string",
+                "description": "예산: ko 60자"
+              }
+            }
+          }
+        },
+        "future_work": {
+          "type": "string",
+          "description": "예산: ko 60자"
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "maxItems": 6,
+      "description": "포스터에 실을 핵심 참고문헌 최대 6개. 본문 인용 번호와 일치해야 한다.",
+      "items": {
+        "type": "object",
+        "required": [
+          "no",
+          "text"
+        ],
+        "properties": {
+          "no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "description": "저자 성, 이니셜, et al., \"제목,\" 출처, 연도."
+          }
+        }
+      }
+    },
+    "source_trace": {
+      "type": "object",
+      "description": "블록 id → 원문 위치(예: 'p.2 §III ¶1'). 검토용, 생성기는 무시",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "bilingual_heading": {
+      "type": "object",
+      "required": [
+        "main",
+        "sub"
+      ],
+      "properties": {
+        "main": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "포스터 언어로 된 제목 (ko 16자, en 24자 이내). 한국어 2글자면 '서  론'처럼 공백 2칸"
+        },
+        "sub": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "오른쪽 정렬되는 보조 제목. ko 포스터면 영문, en 포스터면 생략 가능"
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "required": [
+        "id",
+        "heading",
+        "blocks"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^s[1-3]$"
+        },
+        "heading": {
+          "$ref": "#/$defs/bilingual_heading"
+        },
+        "blocks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        }
+      }
+    },
+    "block": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/paragraph"
+        },
+        {
+          "$ref": "#/$defs/subsection"
+        },
+        {
+          "$ref": "#/$defs/figure"
+        },
+        {
+          "$ref": "#/$defs/table"
+        },
+        {
+          "$ref": "#/$defs/card"
+        }
+      ]
+    },
+    "paragraph": {
+      "type": "object",
+      "required": [
+        "type",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "paragraph"
+        },
+        "id": {
+          "type": "string"
+        },
+        "lead": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 24,
+          "description": "소제 이하를 접은 굵은 머리말. 렌더링: '머리말. 본문' (ko 14자, en 24자 이내)"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "subsection": {
+      "type": "object",
+      "required": [
+        "type",
+        "title",
+        "blocks"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "subsection"
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "중제. 번호(3.1)는 생성기가 붙인다"
+        },
+        "blocks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/paragraph"
+              },
+              {
+                "$ref": "#/$defs/figure"
+              },
+              {
+                "$ref": "#/$defs/table"
+              },
+              {
+                "$ref": "#/$defs/card"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "figure": {
+      "type": "object",
+      "required": [
+        "type",
+        "title",
+        "caption",
+        "src"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "figure"
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "그림 상자 오른쪽 위 제목"
+        },
+        "caption": {
+          "type": "string",
+          "description": "번호 없이 설명만. 생성기가 '그림 n.' / 'Fig. n.'을 붙인다. 1–2문장"
+        },
+        "src": {
+          "type": "string",
+          "description": "이미지 파일 경로(JSON 기준 상대경로) 또는 'chart:<csv경로>'"
+        },
+        "width": {
+          "enum": [
+            "full",
+            "half"
+          ],
+          "default": "full",
+          "description": "half 두 개가 연속되면 나란히 배치"
+        }
+      }
+    },
+    "table": {
+      "type": "object",
+      "required": [
+        "type",
+        "title",
+        "header",
+        "rows"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "table"
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "header": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 6,
+          "items": {
+            "type": "string"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "highlight_row": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "강조할 본문 행 인덱스(0부터)"
+        }
+      }
+    },
+    "card": {
+      "type": "object",
+      "required": [
+        "type",
+        "label",
+        "items"
+      ],
+      "additionalProperties": false,
+      "description": "설정·조건 같은 '키워드. 설명' 목록을 담는 흰 카드",
+      "properties": {
+        "type": {
+          "const": "card"
+        },
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "영문 대문자 라벨. 예: EXPERIMENTAL SETUP"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 48,
+          "description": "라벨 오른쪽 요약(선택)"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": [
+              "lead",
+              "text"
+            ],
+            "properties": {
+              "lead": {
+                "type": "string",
+                "maxLength": 14
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "language": {
+            "const": "ko"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "meta": {
+            "properties": {
+              "title": {
+                "required": [
+                  "ko",
+                  "en"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

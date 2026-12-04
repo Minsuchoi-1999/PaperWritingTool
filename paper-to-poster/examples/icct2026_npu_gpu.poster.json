@@ -1,0 +1,387 @@
+{
+  "schema_version": "0.1",
+  "language": "ko",
+  "meta": {
+    "title": {
+      "ko": "연속 운영 배터리 결함 검사를 위한 GPU·NPU 추론 안정성 예비 비교 분석",
+      "en": "Preliminary Comparative Analysis of GPU and NPU Inference Stability for Battery Defect Inspection under Continuous Operation"
+    },
+    "authors": [
+      {
+        "name": "Aryang Lee (국문 이름 확인 필요)",
+        "affiliation": 0
+      },
+      {
+        "name": "최지훈",
+        "affiliation": 0
+      },
+      {
+        "name": "정지우",
+        "affiliation": 0
+      },
+      {
+        "name": "최민수",
+        "affiliation": 0
+      },
+      {
+        "name": "손형진",
+        "affiliation": 0
+      },
+      {
+        "name": "남덕윤",
+        "affiliation": 0,
+        "corresponding": true
+      }
+    ],
+    "affiliations": [
+      "경북대학교 컴퓨터학부"
+    ]
+  },
+  "abstract": {
+    "text": "24시간 운영되는 배터리 비전 검사에서는 평균 속도뿐 아니라 지연의 일관성이 검사 품질에 영향을 준다. 본 연구는 COCO 사전학습 YOLO11x를 NPU(NXP Ara240)와 GPU(RTX 5080)에 배포하고, 한 호스트에서 동시에 150분간 추론하여 지연 분포와 정확도를 비교하였다. GPU는 평균 11.37 ms로 NPU(66.74 ms)보다 약 5.9배 빨랐고 p99 절대값도 낮았다. 반면 NPU는 변동계수(0.81% vs 6.46%)와 평균 대비 p99 초과분(1.91 vs 2.46 ms)이 작았다. 두 장치 모두 운영 중 지연 증가가 없었고, 반복 주기마다 검출 결과가 동일하였다."
+  },
+  "sections": [
+    {
+      "id": "s1",
+      "heading": {
+        "main": "서  론",
+        "sub": "Introduction"
+      },
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "s1p1",
+          "lead": null,
+          "text": "전기차용 리튬이온 배터리 수요가 급증하며 AI 비전으로 결함 검출을 자동화하려는 연구가 활발하다[1, 2]. 그러나 생산 라인은 24시간 무중단으로 가동되며 로깅·통신 등 다른 프로그램과 시스템을 공유한다. 따라서 장시간·부하 상황에서의 추론 안정성이 곧 검사 품질이며, 평균보다 꼬리 지연이 얼마나 낮고 일정한지가 중요하다[3, 4]. 기존 연구는 단일 GPU의 정확도와 평균 속도 위주로 보고하였다."
+        },
+        {
+          "type": "paragraph",
+          "id": "s1p4",
+          "lead": "배터리 비전 검사",
+          "text": "Kang 등은 경량 YOLOv11n으로 A100에서 평균 9.43 ms를 보고하였고[1], Xu 등은 실제 AOI 라인에 적용했으나 전체 파이프라인이 약 19 FPS로 실시간 요구에 못 미쳤다[2]."
+        },
+        {
+          "type": "paragraph",
+          "id": "s1p2",
+          "lead": "추론 지연의 변동",
+          "text": "장시간 실행 시 발열에 따른 클럭 변화가 지연을 흔들며, 공유 자원 경합·백그라운드 프로세스·전력 한계가 꼬리 지연의 주요 원인이다[4]."
+        },
+        {
+          "type": "paragraph",
+          "id": "s1p3",
+          "lead": "전용 가속기",
+          "text": "TPU 등 전용 가속기의 결정론적 실행은 p99 응답 시간 요구에 유리하다고 보고되었다[5]. 본 연구는 이를 이산형 NPU와 GPU의 장시간 비교로 확인한다."
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "heading": {
+        "main": "실험 환경",
+        "sub": "Experimental Setup"
+      },
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "s2p1",
+          "lead": null,
+          "text": "동일 호스트에 두 가속기를 장착하고 COCO val2017 5,000장을 고정 순서로 2시간 30분간 반복 입력하였다. 두 장치는 동시에 추론하여 여러 검사 프로그램이 한 산업용 PC를 공유하는 상황을 모사하였다. 각 장치는 20장 워밍업 후 측정하였고, GPU는 측정 전후 동기화로 비동기 실행의 영향을 제거하였다."
+        },
+        {
+          "type": "paragraph",
+          "id": "s2p2",
+          "lead": "평가 지표",
+          "text": "평균과 함께 p50·p95·p99·p99.9·최대, 표준편차, 변동계수(표준편차/평균)로 지연을 평가하였다. 시간에 따른 변화는 처음과 마지막 약 5분의 평균 지연으로 비교하였다[3, 4]."
+        },
+        {
+          "type": "table",
+          "id": "t1",
+          "title": "실험 환경",
+          "header": [
+            "항목",
+            "NPU",
+            "GPU"
+          ],
+          "rows": [
+            [
+              "장치",
+              "NXP Ara240 (M.2, 40 eTOPS)",
+              "RTX 5080 (16 GB, 360 W)"
+            ],
+            [
+              "모델",
+              "YOLO11x INT8 (NXP DVM)[6]",
+              "YOLO11x (Ultralytics 원본)"
+            ],
+            [
+              "런타임",
+              "Ara runtime r3.0",
+              "PyTorch"
+            ],
+            [
+              "호스트",
+              "Ryzen 9 9950X, 60 GB RAM, Linux (공유)",
+              "동일"
+            ]
+          ],
+          "highlight_row": null
+        },
+        {
+          "type": "card",
+          "id": "c1",
+          "label": "MEASUREMENT",
+          "summary": "150분 + 40분 · 배치 1",
+          "items": [
+            {
+              "lead": "입력",
+              "text": "640×640, 배치 1, conf 0.25, IoU 0.7 (공통)"
+            },
+            {
+              "lead": "지연",
+              "text": "프레임별 전체 지연, 평균·p50–p99.9·표준편차·변동계수"
+            },
+            {
+              "lead": "정확도",
+              "text": "pycocotools bbox mAP, 반복 주기별 검출 결과 비교"
+            },
+            {
+              "lead": "실험",
+              "text": "실험 1 150분(안정성), 실험 2 40분(재현성·정확도)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "heading": {
+        "main": "실험 결과 및 분석",
+        "sub": "Results & Analysis"
+      },
+      "blocks": [
+        {
+          "type": "subsection",
+          "id": "s3a",
+          "title": "지연 분포와 장시간 안정성",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "id": "s3a1",
+              "lead": null,
+              "text": "GPU는 평균 11.37 ms(87.86 FPS)로 NPU(66.74 ms, 14.98 FPS)보다 5.87배 빨랐고 p99 절대값도 낮았다. 반면 NPU는 표준편차(0.539 vs 0.734 ms)와 평균 대비 p99 초과분(1.91 vs 2.46 ms)이 더 작았다. 처음과 마지막 5분의 평균 차이는 GPU +0.32%, NPU +0.04%였고, 5분 구간 p99도 GPU 13.77–13.87 ms, NPU 68.39–68.90 ms로 일정하였다."
+            },
+            {
+              "type": "paragraph",
+              "id": "s3a2",
+              "lead": null,
+              "text": "지연 분포를 보면 NPU는 평균 주변에 좁게 집중된 반면, GPU는 주 분포 오른쪽(약 13 ms)에 완만한 어깨가 나타났다(그림 1). 원인은 이미지별 작업량, 후처리, 장치 실행 특성 등이 복합적으로 작용했을 가능성이 있다."
+            },
+            {
+              "type": "table",
+              "id": "t2",
+              "title": "150분 동시 운영 결과",
+              "header": [
+                "지표",
+                "RTX 5080",
+                "Ara240"
+              ],
+              "rows": [
+                [
+                  "처리량 (FPS)",
+                  "87.86",
+                  "14.98"
+                ],
+                [
+                  "평균 지연 (ms)",
+                  "11.37",
+                  "66.74"
+                ],
+                [
+                  "p50 / p95 (ms)",
+                  "11.28 / 12.92",
+                  "66.68 / 67.67"
+                ],
+                [
+                  "p99 / p99.9 (ms)",
+                  "13.83 / 14.50",
+                  "68.65 / 69.62"
+                ],
+                [
+                  "최대 (ms)",
+                  "18.99",
+                  "74.99"
+                ],
+                [
+                  "표준편차 (ms)",
+                  "0.734",
+                  "0.539"
+                ],
+                [
+                  "변동계수 (%)",
+                  "6.46",
+                  "0.81"
+                ],
+                [
+                  "p99 − 평균 (ms)",
+                  "2.46",
+                  "1.91"
+                ]
+              ],
+              "highlight_row": 6
+            },
+            {
+              "type": "figure",
+              "id": "f1",
+              "title": "150분 지연 분포",
+              "caption": "실선은 평균, 점선은 p99. NPU는 평균 주변에 좁게 집중되고, GPU는 13 ms 부근에 완만한 꼬리가 나타난다.",
+              "src": "icct2026_assets/fig2_latency_distribution.png",
+              "width": "full"
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "id": "s3b",
+          "title": "재현성과 검출 정확도",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "id": "s3b1",
+              "lead": null,
+              "text": "별도 40분 실험에서도 평균·p99·변동계수가 150분 실험과 거의 같아 결과가 재현되었다. mAP50–95는 GPU 48.16%, NPU 46.58%였고(conf ≥ 0.25), 모든 반복 주기에서 검출 결과가 동일하였다."
+            },
+            {
+              "type": "table",
+              "id": "t3",
+              "title": "40분 실험 검출 정확도",
+              "header": [
+                "지표",
+                "RTX 5080",
+                "Ara240"
+              ],
+              "rows": [
+                [
+                  "mAP50–95 (%)",
+                  "48.16",
+                  "46.58"
+                ],
+                [
+                  "mAP50 (%)",
+                  "61.60",
+                  "60.22"
+                ],
+                [
+                  "mAP75 (%)",
+                  "52.55",
+                  "51.19"
+                ],
+                [
+                  "반복 주기",
+                  "41",
+                  "7"
+                ],
+                [
+                  "주기별 결과",
+                  "모두 동일",
+                  "모두 동일"
+                ]
+              ],
+              "highlight_row": null
+            },
+            {
+              "type": "card",
+              "id": "c2",
+              "label": "LIMITATIONS",
+              "summary": "예비 연구의 범위",
+              "items": [
+                {
+                  "lead": "동시 실행",
+                  "text": "단독 실행 대비 부하 영향은 평가하지 않음"
+                },
+                {
+                  "lead": "운영 시간",
+                  "text": "150분 운영, 24시간 안정성은 추가 검증 필요"
+                },
+                {
+                  "lead": "배포 방식",
+                  "text": "NPU INT8 vs GPU PyTorch 원본으로 정밀도 상이"
+                },
+                {
+                  "lead": "평가 데이터",
+                  "text": "NPU 보정에 COCO val2017 사용, 일부 중복 가능[6]"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "conclusion": {
+    "title": {
+      "main": "결론 및 향후 연구",
+      "sub": "Conclusion"
+    },
+    "summary": "GPU는 절대 속도와 p99에서, NPU는 평균 대비 지연 일관성에서 우위를 보였다. 연속 운영 검사에서는 절대 지연과 일관성을 함께 고려해야 한다.",
+    "findings": [
+      {
+        "keyword": "속도",
+        "text": "GPU가 5.87배 빠르고 p99 절대값도 낮음 (13.83 vs 68.65 ms)"
+      },
+      {
+        "keyword": "일관성",
+        "text": "NPU의 변동계수 0.81%, 평균 대비 꼬리 1.91 ms로 더 좁은 분포 (GPU 6.46%, 2.46 ms)"
+      },
+      {
+        "keyword": "실시간 기준",
+        "text": "40 ms 기준[1]에서 GPU 전 프레임 충족(최대 18.99 ms), YOLO11x NPU 전 프레임 초과(최소 65.10 ms)"
+      }
+    ],
+    "future_work": "단독 실행 비교, 24시간 이상 장기 운영, 동일 정밀도 비교, 결함 검출 모델의 NPU 배포"
+  },
+  "references": [
+    {
+      "no": 1,
+      "text": "D.-J. Kang et al., \"Battery pouch cell defect detection system using YOLOv11 lightweight model,\" J. Electrochem. Sci. Technol., 2026."
+    },
+    {
+      "no": 2,
+      "text": "Y. Xu et al., \"PBSD-Net: Prismatic battery surface defect detection …,\" IEEE Trans. Autom. Sci. Eng., 2025."
+    },
+    {
+      "no": 3,
+      "text": "V. J. Reddi et al., \"MLPerf inference benchmark,\" ISCA, 2020."
+    },
+    {
+      "no": 4,
+      "text": "J. Dean and L. A. Barroso, \"The tail at scale,\" Commun. ACM, 2013."
+    },
+    {
+      "no": 5,
+      "text": "N. P. Jouppi et al., \"In-datacenter performance analysis of a tensor processing unit,\" ISCA, 2017."
+    },
+    {
+      "no": 6,
+      "text": "NXP Semiconductors, \"Ultralytics YOLO11 detection models for Ara240,\" Hugging Face, 2026."
+    }
+  ],
+  "source_trace": {
+    "abstract": "v2 국문 초록 전체 축약",
+    "s1p1": "도입 ¶1–2",
+    "s1p2": "관련 연구 B (소제 → 머리말 문단으로 강등)",
+    "s1p3": "관련 연구 C + 도입 ¶2 마지막 문장",
+    "s2p1": "실험 ¶3–4",
+    "t1": "Table 1 (입력/후처리 행은 c1 카드로 이동)",
+    "c1": "실험 ¶4–5 지표·절차",
+    "s3a1": "결과 ¶1, ¶2",
+    "t2": "Table 2 (10행 → 8행: 처리 횟수·장치 실행 시간 생략)",
+    "f1": "Fig. 1",
+    "s3b1": "결과 ¶4, ¶5",
+    "t3": "Table 3 전체",
+    "conclusion": "Discussion ¶1–3",
+    "s3a2": "결과 ¶3",
+    "s1p4": "관련 연구 A (소제 → 머리말 문단)",
+    "s2p2": "실험 ¶5",
+    "c2": "Discussion ¶3 한계 5개 중 4개 (결함 모델 미배포는 FUTURE WORK로)"
+  }
+}

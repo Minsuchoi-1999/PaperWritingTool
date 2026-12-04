@@ -1,0 +1,386 @@
+{
+  "schema_version": "0.1",
+  "language": "en",
+  "meta": {
+    "title": {
+      "en": "Preliminary Comparative Analysis of GPU and NPU Inference Stability for Battery Defect Inspection under Continuous Operation"
+    },
+    "authors": [
+      {
+        "name": "Aryang Lee",
+        "affiliation": 0
+      },
+      {
+        "name": "Jihoon Choi",
+        "affiliation": 0
+      },
+      {
+        "name": "Jiu Jeong",
+        "affiliation": 0
+      },
+      {
+        "name": "Minsu Choi",
+        "affiliation": 0
+      },
+      {
+        "name": "Hyungjin Son",
+        "affiliation": 0
+      },
+      {
+        "name": "Duk-yun Nam",
+        "affiliation": 0,
+        "corresponding": true
+      }
+    ],
+    "affiliations": [
+      "School of Computer Science and Engineering, Kyungpook National University"
+    ]
+  },
+  "abstract": {
+    "text": "Battery inspection lines run 24/7 and share resources with other programs, so latency consistency matters as much as average speed. We deploy a COCO-pretrained YOLO11x on an NPU (NXP Ara240) and a GPU (RTX 5080) and run concurrent inference on a shared host for 150 minutes. The GPU was about 5.9× faster (11.37 vs. 66.74 ms) with a lower absolute p99, while the NPU showed a smaller CV (0.81% vs. 6.46%) and p99 excess over the mean (1.91 vs. 2.46 ms). Latency did not drift, and detections were identical in every cycle. These results suggest that both absolute latency and latency consistency should be considered when selecting accelerators for continuous industrial inspection."
+  },
+  "sections": [
+    {
+      "id": "s1",
+      "heading": {
+        "main": "Introduction",
+        "sub": ""
+      },
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "s1p1",
+          "lead": null,
+          "text": "AI-based visual inspection is increasingly used to automate battery defect detection [1, 2]. Production lines run 24/7 while other programs share the same system, so tail latency under long-term operation matters more than the mean [3, 4]. Prior studies mainly reported accuracy and average speed on a single GPU."
+        },
+        {
+          "type": "paragraph",
+          "id": "s1p4",
+          "lead": "Battery inspection",
+          "text": "Kang et al. reported 9.43 ms on an A100 [1]; Xu et al.'s AOI pipeline reached only about 19 FPS [2]."
+        },
+        {
+          "type": "paragraph",
+          "id": "s1p2",
+          "lead": "Latency variation",
+          "text": "Heat-induced clock changes, shared-resource contention, background processes, and power limits are major causes of tail latency [4]."
+        },
+        {
+          "type": "paragraph",
+          "id": "s1p3",
+          "lead": "Dedicated accelerators",
+          "text": "Deterministic execution in accelerators such as the TPU has been reported to suit 99th-percentile latency requirements [5]. We examine this with a discrete NPU and a GPU."
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "heading": {
+        "main": "Experimental Setup",
+        "sub": ""
+      },
+      "blocks": [
+        {
+          "type": "paragraph",
+          "id": "s2p1",
+          "lead": null,
+          "text": "Both accelerators shared one host and ran concurrently on the 5,000 COCO val2017 images, fed in a fixed order for 2.5 hours, approximating several inspection programs on one industrial PC. Each started after 20 warm-up inferences; GPU timing was synchronized."
+        },
+        {
+          "type": "paragraph",
+          "id": "s2p2",
+          "lead": "Metrics",
+          "text": "Latency was evaluated with the mean, p50–p99.9, maximum, standard deviation, and CV (std/mean); drift was assessed by comparing the first and last 5 minutes [3, 4]."
+        },
+        {
+          "type": "table",
+          "id": "t1",
+          "title": "Experimental setup",
+          "header": [
+            "Item",
+            "NPU",
+            "GPU"
+          ],
+          "rows": [
+            [
+              "Device",
+              "NXP Ara240 (M.2, 40 eTOPS)",
+              "RTX 5080 (16 GB, 360 W)"
+            ],
+            [
+              "Model",
+              "YOLO11x INT8 (NXP DVM) [6]",
+              "YOLO11x (Ultralytics weights)"
+            ],
+            [
+              "Runtime",
+              "Ara runtime r3.0",
+              "PyTorch"
+            ],
+            [
+              "Host",
+              "Ryzen 9 9950X, 60 GB RAM, Linux (shared)",
+              "Same"
+            ]
+          ],
+          "highlight_row": null
+        },
+        {
+          "type": "card",
+          "id": "c1",
+          "label": "MEASUREMENT",
+          "summary": "150 + 40 min · batch 1",
+          "items": [
+            {
+              "lead": "Input",
+              "text": "640×640, batch 1, conf 0.25, IoU 0.7"
+            },
+            {
+              "lead": "Latency",
+              "text": "Per-frame end-to-end latency"
+            },
+            {
+              "lead": "Accuracy",
+              "text": "COCO bbox mAP, per-cycle comparison"
+            },
+            {
+              "lead": "Runs",
+              "text": "150 min (stability), 40 min (accuracy)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "heading": {
+        "main": "Results & Analysis",
+        "sub": ""
+      },
+      "blocks": [
+        {
+          "type": "subsection",
+          "id": "s3a",
+          "title": "Latency distribution and stability",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "id": "s3a1",
+              "lead": null,
+              "text": "The GPU averaged 11.37 ms, 5.87× faster than the NPU (66.74 ms), with a lower absolute p99. The NPU had a smaller std (0.539 vs. 0.734 ms) and p99 excess (1.91 vs. 2.46 ms). First-to-last 5-minute change was +0.32% (GPU) and +0.04% (NPU)."
+            },
+            {
+              "type": "paragraph",
+              "id": "s3a2",
+              "lead": null,
+              "text": "The NPU was tightly concentrated, while the GPU showed a shoulder near 13 ms (Fig. 1)."
+            },
+            {
+              "type": "table",
+              "id": "t2",
+              "title": "150-minute concurrent run",
+              "header": [
+                "Metric",
+                "RTX 5080",
+                "Ara240"
+              ],
+              "rows": [
+                [
+                  "Throughput (FPS)",
+                  "87.86",
+                  "14.98"
+                ],
+                [
+                  "Mean latency (ms)",
+                  "11.37",
+                  "66.74"
+                ],
+                [
+                  "p50 / p95 (ms)",
+                  "11.28 / 12.92",
+                  "66.68 / 67.67"
+                ],
+                [
+                  "p99 / p99.9 (ms)",
+                  "13.83 / 14.50",
+                  "68.65 / 69.62"
+                ],
+                [
+                  "Max (ms)",
+                  "18.99",
+                  "74.99"
+                ],
+                [
+                  "Std. dev. (ms)",
+                  "0.734",
+                  "0.539"
+                ],
+                [
+                  "CV (%)",
+                  "6.46",
+                  "0.81"
+                ],
+                [
+                  "p99 − mean (ms)",
+                  "2.46",
+                  "1.91"
+                ]
+              ],
+              "highlight_row": 6
+            },
+            {
+              "type": "figure",
+              "id": "f1",
+              "title": "150-minute latency distribution",
+              "caption": "Solid lines: mean; dashed lines: p99. The NPU is tightly concentrated, while the GPU shows a gentle tail near 13 ms.",
+              "src": "icct2026_assets/fig2_latency_distribution.png",
+              "width": "full"
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "id": "s3b",
+          "title": "Reproducibility and accuracy",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "id": "s3b1",
+              "lead": null,
+              "text": "A 40-minute rerun reproduced the results; mAP50–95 was 48.16% (GPU) and 46.58% (NPU) at conf ≥ 0.25, identical in every cycle."
+            },
+            {
+              "type": "table",
+              "id": "t3",
+              "title": "Detection accuracy (40-minute run)",
+              "header": [
+                "Metric",
+                "RTX 5080",
+                "Ara240"
+              ],
+              "rows": [
+                [
+                  "mAP50–95 (%)",
+                  "48.16",
+                  "46.58"
+                ],
+                [
+                  "mAP50 (%)",
+                  "61.60",
+                  "60.22"
+                ],
+                [
+                  "mAP75 (%)",
+                  "52.55",
+                  "51.19"
+                ],
+                [
+                  "Cycles checked",
+                  "41",
+                  "7"
+                ],
+                [
+                  "Per-cycle results",
+                  "Identical",
+                  "Identical"
+                ]
+              ],
+              "highlight_row": null
+            },
+            {
+              "type": "card",
+              "id": "c2",
+              "label": "LIMITATIONS",
+              "summary": "Scope of this preliminary study",
+              "items": [
+                {
+                  "lead": "Concurrency",
+                  "text": "Load effect versus standalone execution not evaluated"
+                },
+                {
+                  "lead": "Duration",
+                  "text": "150 minutes; 24-hour stability needs further verification"
+                },
+                {
+                  "lead": "Deployment",
+                  "text": "NPU INT8 vs. GPU PyTorch weights differ in precision"
+                },
+                {
+                  "lead": "Data",
+                  "text": "NPU calibrated on COCO val2017; may overlap evaluation data [6]"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "conclusion": {
+    "title": {
+      "main": "Conclusion",
+      "sub": ""
+    },
+    "summary": "The GPU led in absolute speed and p99, while the NPU led in latency consistency; continuous inspection should weigh both.",
+    "findings": [
+      {
+        "keyword": "Speed",
+        "text": "GPU 5.87× faster with lower absolute p99 (13.83 vs. 68.65 ms)"
+      },
+      {
+        "keyword": "Consistency",
+        "text": "NPU CV 0.81% and p99 excess 1.91 ms (GPU 6.46%, 2.46 ms)"
+      },
+      {
+        "keyword": "Deadline",
+        "text": "At 40 ms [1], all GPU frames met it (max 18.99 ms); all YOLO11x NPU frames exceeded it (min 65.10 ms)"
+      }
+    ],
+    "future_work": "Standalone comparison, 24-hour operation, same-precision comparison, and NPU deployment of a defect detection model"
+  },
+  "references": [
+    {
+      "no": 1,
+      "text": "D.-J. Kang et al., \"Battery pouch cell defect detection system using YOLOv11 lightweight model,\" J. Electrochem. Sci. Technol., 2026."
+    },
+    {
+      "no": 2,
+      "text": "Y. Xu et al., \"PBSD-Net: Prismatic battery surface defect detection …,\" IEEE Trans. Autom. Sci. Eng., 2025."
+    },
+    {
+      "no": 3,
+      "text": "V. J. Reddi et al., \"MLPerf inference benchmark,\" ISCA, 2020."
+    },
+    {
+      "no": 4,
+      "text": "J. Dean and L. A. Barroso, \"The tail at scale,\" Commun. ACM, 2013."
+    },
+    {
+      "no": 5,
+      "text": "N. P. Jouppi et al., \"In-datacenter performance analysis of a tensor processing unit,\" ISCA, 2017."
+    },
+    {
+      "no": 6,
+      "text": "NXP Semiconductors, \"Ultralytics YOLO11 detection models for Ara240,\" Hugging Face, 2026."
+    }
+  ],
+  "source_trace": {
+    "abstract": "v2 English abstract, condensed",
+    "s1p1": "Introduction ¶1–2",
+    "s1p4": "Related Work A (subsection → lead paragraph)",
+    "s1p2": "Related Work B",
+    "s1p3": "Related Work C + Introduction ¶2",
+    "s2p1": "Experiments ¶3–4",
+    "s2p2": "Experiments ¶5",
+    "t1": "Table 1",
+    "c1": "Experiments ¶4–5",
+    "s3a1": "Results ¶1–2",
+    "s3a2": "Results ¶3",
+    "t2": "Table 2 (10 → 8 rows)",
+    "f1": "Fig. 1",
+    "s3b1": "Results ¶4–5",
+    "t3": "Table 3",
+    "c2": "Discussion ¶3 limitations (4 of 5)",
+    "conclusion": "Discussion ¶1–3"
+  }
+}

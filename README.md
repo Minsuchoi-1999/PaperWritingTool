@@ -2,6 +2,8 @@
 
 Prism 대신 쓰는 연구실 표준 환경입니다. 각자 자기 PC에서, 각자 Claude 계정으로 씁니다.
 
+> **포스터 만들기**: 논문을 연구실 A0 포스터(pptx)로 바꾸는 도구는 [`paper-to-poster/`](paper-to-poster/README.md)에 있습니다. Claude Code에서 그 폴더를 열고 `/paper-to-poster`.
+
 | Prism에서 하던 것 | 여기서는 |
 |---|---|
 | LaTeX 편집 + PDF 미리보기 | VS Code + LaTeX Workshop (저장하면 자동 컴파일, 옆 탭에 PDF) |
