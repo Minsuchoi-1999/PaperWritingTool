@@ -1,0 +1,12 @@
+# latexmk settings (used by VS Code LaTeX Workshop and by `latexmk` on the command line)
+
+@default_files = ('main.tex');
+$out_dir = 'build';
+
+# 1 = pdfLaTeX (English papers, most venue templates)
+# 5 = XeLaTeX  (Korean with kotex, or system fonts)
+$pdf_mode = 1;
+
+$bibtex_use = 2;          # run BibTeX when needed, clean .bbl on cleanup
+$pdflatex = 'pdflatex -synctex=1 -interaction=nonstopmode -file-line-error %O %S';
+$xelatex  = 'xelatex -synctex=1 -interaction=nonstopmode -file-line-error %O %S';
